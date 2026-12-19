@@ -1,0 +1,14 @@
+# Only reviewed source and documentation belong in the public tree.
+*
+!/.gitignore
+!/LICENSE
+!/README.md
+!/RUNBOOK.zh-CN.md
+!/requirements.txt
+!/repair.py
+!/test_repair.py
+!/filter-a.txt
+!/filter-b.txt
+!/scan.cmd
+!/repair.cmd
+!/build_release.py
