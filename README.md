@@ -1,4 +1,61 @@
-# OBS Echo Repair
+# OBS Echo Repair · 录屏重声修复工具
+
+**录好的视频里，角色说一句话，紧接着又轻轻响一遍？** 如果同一声音的两份副本已经混进一条音轨，移动整条音轨只会改变口型同步。OBS Echo Repair 会逐个检测视频，估算两声的间隔和强弱顺序，尝试减弱其中较轻的一声。
+
+[中文操作手册](RUNBOOK.zh-CN.md) · [English](#english) · [下载源码 ZIP](https://github.com/0408chen/obs-echo-repair/archive/refs/heads/main.zip) · [MIT 许可证](LICENSE)
+
+## 先判断你的录像适不适合
+
+| 你遇到的情况 | 建议 |
+| --- | --- |
+| 对白、脚步、菜单点击声都像重复了一遍，两声的间隔比较固定 | 先用本工具扫描一段，确认匹配后试修 |
+| 有多条音轨，单独播放其中一条就很清楚 | 优先保留干净的音轨，避免再次编码 |
+| 只有录制时听见两遍，回放文件正常 | 检查 OBS 监听和声卡直通 |
+| 声音只出现一次但和画面不同步，或声音像在房间里拖着长尾 | 分别排查同步与混响，本工具主要处理固定延迟的重复声 |
+
+支持 **MP4、MOV、MKV**。文件需要恰好一路视频和一路 48 kHz 单声道或立体声音频。重声检测至少需要 8 秒有效素材，搜索范围为 25–180 毫秒。遇到多轨、额外字幕流、信号不足或无法判断哪一声更弱时，程序会跳过并记录原因。
+
+## Windows 快速上手
+
+1. 解压源码，安装 64 位 Python 3.12 和[完整版 FFmpeg](https://ffmpeg.org/download.html)，确保命令行能找到 `ffmpeg` 和 `ffprobe`。
+2. 在有 `repair.py` 的目录打开 PowerShell，首次使用时运行下面四行。
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+ffmpeg -version
+ffprobe -version
+```
+
+3. 把一段**原始录像**拖到 `scan.cmd`，查看检测结果。匹配后，再把同一段原片拖到 `repair.cmd`。默认使用模板 A，音色补偿关闭。
+4. 在原片旁的 `EchoRepair` 文件夹找到成片。先对比对白、音乐和左右方向感，确认效果后再拖入文件夹批量处理。原片和同名结果都不会被覆盖。
+
+两个拖放入口使用同一套默认参数。若能听到重复声但模板 A 没有匹配，先用下面的命令尝试另一种频响模板 B，或用 `flat` 检测单纯的延迟副本。将示例路径换成自己的文件。
+
+```powershell
+$py = ".\.venv\Scripts\python.exe"
+& $py repair.py --scan --profile b ".\clips\example.mp4"
+& $py repair.py --scan --profile flat ".\clips\example.mp4"
+# 模板 B 匹配后，先修复一个文件
+& $py repair.py --repair --profile b ".\clips\example.mp4"
+# 试听确认适用后，再处理整个文件夹
+& $py repair.py --repair --profile b ".\clips"
+```
+
+## 处理效果与隐私
+
+- **保留游戏里的左右定位。** 左右声道分别处理，不合并为单声道。视频画面直接复制，音频重新编码为 AAC。
+- **输出前自动检查。** 核对画面码流、时长、真峰值和原延迟处的重复特征。检测结果只反映模板匹配情况，单条混合音轨无法保证完整还原。
+- **离线处理。** 安装依赖后，处理过程无需联网。仓库只提供源码、参数和文档。测试脚本在本地生成临时信号，无需下载或提交录像。
+- **分享前另行检查隐私。** 默认 CSV 不含片名，终端和输出文件仍可能显示原文件名，成片也可能保留容器元数据。反馈问题时请勿公开私人录屏、OBS 配置或带个人信息的日志。
+
+**预防下一次重声**　让同一游戏只通过一条采集路径进入主轨。使用游戏音频采集时，禁用重复的桌面和应用音频，关闭不必要的监听。再单独保留一条纯游戏音轨。具体设置和排查顺序见[中文操作手册](RUNBOOK.zh-CN.md)。
+
+本项目独立开发，与 OBS Studio 官方无隶属关系。
+
+---
+
+## English
 
 Offline batch processing for a recording that contains a quieter copy of the same sound at a stable delay. A template match, a direction test and a post-encode check guard each repair. The program works on the two stereo channels separately and stream-copies the video. It has no OBS integration or telemetry.
 
